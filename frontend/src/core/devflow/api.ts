@@ -229,6 +229,53 @@ export async function getPipelineStatus(projectId: string): Promise<PipelineResp
   return response.json();
 }
 
+// ==================== SSE Pipeline Execution ====================
+
+export interface StageEvent {
+  type: "stage_start" | "stage_complete" | "stage_failed" | "pipeline_complete" | "pipeline_error";
+  project_id: string;
+  stage?: string;
+  output?: string;
+  error?: string;
+  timestamp: string;
+}
+
+export async function* executePipeline(
+  projectId: string,
+  signal?: AbortSignal
+): AsyncGenerator<StageEvent> {
+  const response = await fetch(
+    `${getBackendBaseURL()}/api/devflow/run/${projectId}/execute`,
+    { signal }
+  );
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({ detail: "Failed to execute pipeline" }));
+    throw new Error(data.detail || "Unknown error");
+  }
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error("Response body is not readable");
+
+  const decoder = new TextDecoder();
+  let buffer = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() || "";
+    for (const line of lines) {
+      if (line.startsWith("data: ")) {
+        try {
+          const event = JSON.parse(line.slice(6)) as StageEvent;
+          yield event;
+        } catch {
+          // skip malformed lines
+        }
+      }
+    }
+  }
+}
+
 // ==================== Agent Chat Mode APIs ====================
 
 export interface ChatSessionCreateRequest {

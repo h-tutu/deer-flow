@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+import { MarkdownContent } from "@/components/workspace/messages/markdown-content";
 import { useI18n } from "@/core/i18n/hooks";
 import { getBackendBaseURL } from "@/core/config";
 
@@ -392,7 +393,12 @@ function PipelineMode({
                         : "mr-8"
                   }`}
                 >
-                  <p className="whitespace-pre-wrap text-sm">{msg.content}</p>
+                  <MarkdownContent
+                    content={msg.content}
+                    isLoading={false}
+                    rehypePlugins={[]}
+                    className="prose prose-sm dark:prose-invert max-w-none"
+                  />
                 </div>
               ))
             )}
@@ -726,8 +732,13 @@ function ChatMode({
                             isUser ? "bg-primary/10 ml-12" : "mr-12 bg-muted/50"
                           }`}
                         >
-                          <p className="text-xs text-muted-foreground">{msg.role}</p>
-                          <p className="whitespace-pre-wrap text-sm">{msg.content}</p>
+                          <p className="text-xs text-muted-foreground mb-1">{msg.role}</p>
+                          <MarkdownContent
+                            content={msg.content}
+                            isLoading={false}
+                            rehypePlugins={[]}
+                            className="prose prose-sm dark:prose-invert max-w-none"
+                          />
                         </div>
                         {msg.human_decision ? (
                           <div className="mr-12 rounded border border-yellow-500/40 bg-yellow-500/10 px-3 py-2 text-xs text-yellow-700 dark:text-yellow-300">
